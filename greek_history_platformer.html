@@ -1,0 +1,2115 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grecia: Dalle Tenebre alla Polis - Gioco Educativo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2c1810 0%, #4a2c1a 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            width: 900px;
+            height: 600px;
+            background: #1a0f08;
+            border: 3px solid #8b6914;
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(139, 105, 20, 0.5);
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .ui-element {
+            position: absolute;
+            color: #f4e4c1;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+
+        #score {
+            top: 20px;
+            left: 20px;
+            font-size: 24px;
+        }
+
+        #lives {
+            top: 20px;
+            right: 20px;
+            font-size: 24px;
+        }
+
+        #levelName {
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+            text-align: center;
+            color: #ffd700;
+        }
+
+        #timer {
+            top: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 18px;
+            text-align: center;
+            color: #87ceeb;
+        }
+
+        #quizModal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 600px;
+            background: linear-gradient(135deg, #3a2418 0%, #5a3a28 100%);
+            border: 4px solid #8b6914;
+            border-radius: 15px;
+            padding: 30px;
+            display: none;
+            pointer-events: all;
+            z-index: 20;
+            box-shadow: 0 0 40px rgba(139, 105, 20, 0.8);
+        }
+
+        #quizModal h2 {
+            color: #ffd700;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 28px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.8);
+        }
+
+        #question {
+            color: #f4e4c1;
+            font-size: 20px;
+            margin-bottom: 25px;
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        .answer-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            background: linear-gradient(135deg, #5a3a28 0%, #7a4a38 100%);
+            border: 2px solid #8b6914;
+            border-radius: 8px;
+            color: #f4e4c1;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+
+        .answer-btn:hover {
+            background: linear-gradient(135deg, #7a4a38 0%, #9a5a48 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(139, 105, 20, 0.4);
+        }
+
+        #gameOverScreen, #winScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: all;
+            z-index: 30;
+        }
+
+        .game-over-title {
+            color: #ff4444;
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 4px 4px 8px rgba(0,0,0,0.8);
+        }
+
+        .win-title {
+            color: #ffd700;
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 4px 4px 8px rgba(0,0,0,0.8);
+        }
+
+        .game-over-subtitle, .win-subtitle {
+            color: #f4e4c1;
+            font-size: 24px;
+            margin-bottom: 30px;
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        .restart-btn {
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #8b6914 0%, #ab8934 100%);
+            border: 3px solid #cda944;
+            border-radius: 10px;
+            color: #1a0f08;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .restart-btn:hover {
+            background: linear-gradient(135deg, #ab8934 0%, #cda944 100%);
+            transform: scale(1.05);
+        }
+
+        #bossUnlockScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255,215,0,0.2) 0%, rgba(0,0,0,0.95) 100%);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: all;
+            z-index: 40;
+        }
+
+        .boss-title {
+            color: #ffd700;
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 4px 4px 8px rgba(0,0,0,0.8);
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { text-shadow: 4px 4px 8px rgba(0,0,0,0.8), 0 0 20px #ffd700; }
+            50% { text-shadow: 4px 4px 8px rgba(0,0,0,0.8), 0 0 40px #ffd700; }
+        }
+
+        .boss-subtitle {
+            color: #f4e4c1;
+            font-size: 20px;
+            margin-bottom: 30px;
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        .boss-stats {
+            background: rgba(139, 105, 20, 0.3);
+            border: 2px solid #8b6914;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .boss-stats div {
+            color: #ffd700;
+            font-size: 18px;
+            margin: 10px 0;
+        }
+
+        .boss-btn {
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #ff4444 0%, #ff6666 100%);
+            border: 3px solid #ff8888;
+            border-radius: 10px;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+        }
+
+        .boss-btn:hover {
+            background: linear-gradient(135deg, #ff6666 0%, #ff8888 100%);
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(255, 68, 68, 0.4);
+        }
+
+        #bossFightScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255,0,0,0.1) 0%, rgba(0,0,0,0.95) 100%);
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+            pointer-events: all;
+            z-index: 50;
+        }
+
+        .boss-health-container, .player-health-container {
+            text-align: center;
+            margin: 10px 0;
+        }
+
+        .boss-name, .player-name {
+            color: #ffd700;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .boss-health-bar, .player-health-bar {
+            width: 300px;
+            height: 20px;
+            background: #333;
+            border: 2px solid #8b6914;
+            border-radius: 10px;
+            margin: 0 auto;
+            overflow: hidden;
+        }
+
+        .boss-health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff4444 0%, #ff8888 100%);
+            width: 100%;
+            transition: width 0.5s ease;
+        }
+
+        .player-health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #44ff44 0%, #88ff88 100%);
+            width: 100%;
+            transition: width 0.5s ease;
+        }
+
+        .boss-health-text, .player-health-text {
+            color: #f4e4c1;
+            font-size: 16px;
+            margin-top: 5px;
+        }
+
+        .boss-question-container {
+            background: rgba(58, 36, 24, 0.9);
+            border: 3px solid #8b6914;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px auto;
+            max-width: 600px;
+        }
+
+        .boss-question {
+            color: #ffd700;
+            font-size: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .boss-answers button {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            background: linear-gradient(135deg, #5a3a28 0%, #7a4a38 100%);
+            border: 2px solid #8b6914;
+            border-radius: 8px;
+            color: #f4e4c1;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .boss-answers button:hover {
+            background: linear-gradient(135deg, #7a4a38 0%, #9a5a48 100%);
+            transform: translateY(-2px);
+        }
+
+        .boss-status {
+            color: #ffd700;
+            font-size: 18px;
+            text-align: center;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+
+        .boss-attack-btn {
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #ff4444 0%, #ff6666 100%);
+            border: 3px solid #ff8888;
+            border-radius: 10px;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 20px auto;
+        }
+
+        .boss-attack-btn:hover {
+            background: linear-gradient(135deg, #ff6666 0%, #ff8888 100%);
+            transform: scale(1.05);
+        }
+
+        .boss-attack-btn:disabled {
+            background: #666;
+            border-color: #888;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #bossWinScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255,215,0,0.3) 0%, rgba(0,0,0,0.95) 100%);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: all;
+            z-index: 60;
+        }
+
+        .boss-win-title {
+            color: #ffd700;
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 4px 4px 8px rgba(0,0,0,0.8);
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        .boss-win-subtitle {
+            color: #f4e4c1;
+            font-size: 24px;
+            margin-bottom: 30px;
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        .boss-final-stats {
+            background: rgba(255, 215, 0, 0.2);
+            border: 3px solid #ffd700;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .boss-final-stats div {
+            color: #ffd700;
+            font-size: 18px;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+
+        /* Mobile Touch Controls */
+        #mobileControls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            display: none;
+            z-index: 100;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        .control-pad {
+            position: relative;
+            width: 150px;
+            height: 150px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 3px solid #8b6914;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .control-button {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #5a3a28 0%, #7a4a38 100%);
+            border: 2px solid #8b6914;
+            border-radius: 10px;
+            color: #f4e4c1;
+            font-size: 20px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .control-button:active {
+            background: linear-gradient(135deg, #7a4a38 0%, #9a5a48 100%);
+            transform: scale(0.95);
+        }
+
+        .control-button.pressed {
+            background: linear-gradient(135deg, #8b6914 0%, #ab8934 100%);
+            transform: scale(0.9);
+        }
+
+        .control-left {
+            left: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .control-right {
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .control-up {
+            top: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .control-down {
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .control-center {
+            width: 40px;
+            height: 40px;
+            background: rgba(139, 105, 20, 0.5);
+            border: 1px solid #8b6914;
+            border-radius: 50%;
+        }
+
+        #actionButtons {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: none;
+            z-index: 100;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .action-button {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #8b6914 0%, #ab8934 100%);
+            border: 3px solid #ffd700;
+            border-radius: 50%;
+            color: #fff;
+            font-size: 24px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin: 10px 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .action-button:active {
+            background: linear-gradient(135deg, #ab8934 0%, #cda944 100%);
+            transform: scale(0.95);
+        }
+
+        .action-button.pressed {
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+            transform: scale(0.9);
+        }
+
+        #jumpBtn {
+            background: linear-gradient(135deg, #4444ff 0%, #6666ff 100%);
+            border-color: #8888ff;
+        }
+
+        #jumpBtn:active {
+            background: linear-gradient(135deg, #6666ff 0%, #8888ff 100%);
+        }
+
+        #jumpBtn.pressed {
+            background: linear-gradient(135deg, #8888ff 0%, #aaaaff 100%);
+        }
+
+        #emoteBtn {
+            background: linear-gradient(135deg, #ff4444 0%, #ff6666 100%);
+            border-color: #ff8888;
+        }
+
+        #emoteBtn:active {
+            background: linear-gradient(135deg, #ff6666 0%, #ff8888 100%);
+        }
+
+        #emoteBtn.pressed {
+            background: linear-gradient(135deg, #ff8888 0%,ffaaaa 100%);
+        }
+
+        /* Responsive design for mobile */
+        @media (max-width: 768px) and (pointer: coarse) {
+            #mobileControls {
+                display: block;
+            }
+            
+            #actionButtons {
+                display: block;
+            }
+            
+            #instructions {
+                display: none;
+            }
+            
+            .control-pad {
+                width: 120px;
+                height: 120px;
+            }
+            
+            .control-button {
+                width: 40px;
+                height: 40px;
+                font-size: 16px;
+            }
+            
+            .action-button {
+                width: 50px;
+                height: 50px;
+                font-size: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .control-pad {
+                width: 100px;
+                height: 100px;
+            }
+            
+            .control-button {
+                width: 35px;
+                height: 35px;
+                font-size: 14px;
+            }
+            
+            .action-button {
+                width: 45px;
+                height: 45px;
+                font-size: 18px;
+            }
+        }
+
+        #instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #f4e4c1;
+            text-align: center;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .heart {
+            color: #ff4444;
+        }
+
+        @media (max-width: 768px) {
+            #gameContainer {
+                width: 95vw;
+                height: 80vh;
+            }
+
+            #quizModal {
+                width: 90%;
+                padding: 20px;
+            }
+
+            .game-over-title, .win-title {
+                font-size: 36px;
+            }
+
+            .game-over-subtitle, .win-subtitle {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="ui">
+            <div id="score">Punteggio: <span id="scoreValue">0</span></div>
+            <div id="lives">Vite: <span id="livesValue"><span class="heart">❤️</span><span class="heart">❤️</span><span class="heart">❤️</span></span></div>
+            <div id="levelName">Livello 1 - Medioevo Ellenico</div>
+            <div id="timer">Tempo: <span id="timerValue">00:00</span></div>
+            <div id="instructions">Usa frecce per muoverti, SPAZIO per saltare</div>
+        </div>
+
+        <div id="quizModal">
+            <h2>Domanda Storica</h2>
+            <div id="question"></div>
+            <div id="answers"></div>
+        </div>
+
+        <div id="gameOverScreen">
+            <div class="game-over-title">GAME OVER</div>
+            <div class="game-over-subtitle">Hai esaurito le vite!<br>Punteggio finale: <span id="finalScore">0</span></div>
+            <button class="restart-btn" onclick="game.restart()">Ricomincia</button>
+        </div>
+
+        <div id="winScreen">
+            <div class="win-title">VITTORIA!</div>
+            <div class="win-subtitle">Hai guidato la Grecia fuori dai Secoli Bui!<br>Nasce la Polis!<br>Punteggio finale: <span id="finalWinScore">0</span></div>
+            <button class="restart-btn" onclick="game.restart()">Gioca di nuovo</button>
+        </div>
+
+        <div id="bossUnlockScreen">
+            <div class="boss-title">⚔️ BOSS UNLOCKED ⚔️</div>
+            <div class="boss-subtitle">Perfetto! Hai completato il gioco in meno di 1:30 con tutte le risposte corrette!<br>Il Guardiano della Polis ti sfida a duello!<br>Sei pronto per la vera prova?</div>
+            <div class="boss-stats">
+                <div>⏱️ Tempo: <span id="finalTime">00:00</span></div>
+                <div>🎯 Punteggio: <span id="finalBossScore">0</span>/50</div>
+                <div>⭐ Status: MAESTRO DELLA STORIA</div>
+            </div>
+            <button class="boss-btn" onclick="game.startBossFight()">Affronta il Boss</button>
+            <button class="restart-btn" onclick="game.restart()">Rifiuta la sfida</button>
+        </div>
+
+        <div id="bossFightScreen">
+            <div class="boss-health-container">
+                <div class="boss-name">🛡️ Guardiano della Polis</div>
+                <div class="boss-health-bar">
+                    <div class="boss-health-fill" id="bossHealthFill"></div>
+                </div>
+                <div class="boss-health-text">HP: <span id="bossHealthText">100</span>/100</div>
+            </div>
+            <div class="player-health-container">
+                <div class="player-name">Eroe Greco</div>
+                <div class="player-health-bar">
+                    <div class="player-health-fill" id="playerHealthFill"></div>
+                </div>
+                <div class="player-health-text">HP: <span id="playerHealthText">50</span>/50</div>
+            </div>
+            <div class="boss-question-container" id="bossQuestionContainer" style="display: none;">
+                <div class="boss-question" id="bossQuestion"></div>
+                <div class="boss-answers" id="bossAnswers"></div>
+            </div>
+            <div class="boss-status" id="bossStatus">Preparati alla battaglia!</div>
+            <button class="boss-attack-btn" id="bossAttackBtn" onclick="game.bossAttack()">Attacca!</button>
+        </div>
+
+        <div id="bossWinScreen">
+            <div class="boss-win-title">⚔️ VITTORIA EPICA ⚔️</div>
+            <div class="boss-win-subtitle">Hai sconfitto il Guardiano della Polis!<br>Sei ora il vero Campione della Grecia Antica!<br>La tua leggenda vivrà per sempre!</div>
+            <div class="boss-final-stats">
+                <div>🏆 Status: LEGGENDA ASSOLUTA</div>
+                <div>⚔️ Boss sconfitto: Guardiano della Polis</div>
+                <div>🎯 Punteggio perfetto mantenuto</div>
+            </div>
+            <button class="restart-btn" onclick="game.restart()">Ricomincia l'avventura</button>
+        </div>
+
+        <!-- Mobile Touch Controls -->
+        <div id="mobileControls">
+            <div class="control-pad">
+                <div class="control-button control-left" data-key="ArrowLeft">◀</div>
+                <div class="control-button control-right" data-key="ArrowRight">▶</div>
+                <div class="control-button control-up" data-key="ArrowUp">▲</div>
+                <div class="control-button control-down" data-key="ArrowDown">▼</div>
+                <div class="control-center"></div>
+            </div>
+        </div>
+
+        <div id="actionButtons">
+            <div class="action-button" id="jumpBtn" data-key=" ">⬆</div>
+            <div class="action-button" id="emoteBtn" data-key="b">🎵</div>
+        </div>
+    </div>
+
+    <script>
+        class GreekHistoryGame {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.setupCanvas();
+                
+                // Game state
+                this.currentLevel = 1;
+                this.score = 0;
+                this.lives = 3;
+                this.gameState = 'playing'; // playing, quiz, gameover, win, boss
+                this.currentQuestion = null;
+                this.quizActive = false;
+                
+                // Timer system
+                this.startTime = Date.now();
+                this.elapsedTime = 0;
+                this.timerPaused = false;
+                
+                // Boss fight system
+                this.bossHealth = 100;
+                this.playerHealth = 50;
+                this.bossQuestions = [];
+                this.currentBossQuestion = null;
+                this.bossRound = 0;
+                this.bossAttackCooldown = false;
+                this.bossAttacking = false;
+                this.playerCanAttack = false;
+                
+                // Touch controls state
+                this.touchKeys = {};
+                this.isMobile = this.detectMobile();
+                
+                // Emote system
+                this.emoteActive = false;
+                this.emoteTimer = 0;
+                this.emoteDuration = 4000; // 4 seconds to match the longer music
+                this.emoteAnimation = 0;
+                
+                // Player properties
+                this.player = {
+                    x: 50,
+                    y: 400,
+                    width: 30,
+                    height: 40,
+                    vx: 0,
+                    vy: 0,
+                    speed: 5,
+                    jumpPower: 12,
+                    onGround: false,
+                    color: '#ffd700'
+                };
+                
+                // Physics
+                this.gravity = 0.5;
+                this.friction = 0.8;
+                
+                // Controls
+                this.keys = {};
+                this.setupControls();
+                this.setupTouchControls();
+                
+                // Levels data
+                this.levels = this.createLevels();
+                this.loadLevel(1);
+                this.updateUI();
+                this.gameLoop(0);
+            }
+            
+            setupCanvas() {
+                this.canvas.width = 900;
+                this.canvas.height = 600;
+            }
+            
+            setupControls() {
+                // Keyboard controls
+                document.addEventListener('keydown', (e) => {
+                    this.keys[e.key] = true;
+                    if (e.key === ' ') e.preventDefault();
+                    if (e.key === 'b' || e.key === 'B') {
+                        this.triggerEmote();
+                        e.preventDefault();
+                    }
+                });
+                
+                document.addEventListener('keyup', (e) => {
+                    this.keys[e.key] = false;
+                });
+            }
+            
+            detectMobile() {
+                return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || 
+                       (navigator.maxTouchPoints && navigator.maxTouchPoints > 2);
+            }
+            
+            setupTouchControls() {
+                if (!this.isMobile) return;
+                
+                // Virtual D-pad controls
+                const controlButtons = document.querySelectorAll('.control-button');
+                controlButtons.forEach(button => {
+                    const key = button.getAttribute('data-key');
+                    
+                    button.addEventListener('touchstart', (e) => {
+                        e.preventDefault();
+                        this.touchKeys[key] = true;
+                        this.keys[key] = true;
+                        button.classList.add('pressed');
+                    });
+                    
+                    button.addEventListener('touchend', (e) => {
+                        e.preventDefault();
+                        this.touchKeys[key] = false;
+                        this.keys[key] = false;
+                        button.classList.remove('pressed');
+                    });
+                    
+                    button.addEventListener('mousedown', (e) => {
+                        e.preventDefault();
+                        this.touchKeys[key] = true;
+                        this.keys[key] = true;
+                        button.classList.add('pressed');
+                    });
+                    
+                    button.addEventListener('mouseup', (e) => {
+                        e.preventDefault();
+                        this.touchKeys[key] = false;
+                        this.keys[key] = false;
+                        button.classList.remove('pressed');
+                    });
+                });
+                
+                // Action buttons
+                const actionButtons = document.querySelectorAll('.action-button');
+                actionButtons.forEach(button => {
+                    const key = button.getAttribute('data-key');
+                    
+                    button.addEventListener('touchstart', (e) => {
+                        e.preventDefault();
+                        if (key === 'b') {
+                            this.triggerEmote();
+                        } else {
+                            this.touchKeys[key] = true;
+                            this.keys[key] = true;
+                        }
+                        button.classList.add('pressed');
+                    });
+                    
+                    button.addEventListener('touchend', (e) => {
+                        e.preventDefault();
+                        this.touchKeys[key] = false;
+                        this.keys[key] = false;
+                        button.classList.remove('pressed');
+                    });
+                    
+                    button.addEventListener('mousedown', (e) => {
+                        e.preventDefault();
+                        if (key === 'b') {
+                            this.triggerEmote();
+                        } else {
+                            this.touchKeys[key] = true;
+                            this.keys[key] = true;
+                        }
+                        button.classList.add('pressed');
+                    });
+                    
+                    button.addEventListener('mouseup', (e) => {
+                        e.preventDefault();
+                        this.touchKeys[key] = false;
+                        this.keys[key] = false;
+                        button.classList.remove('pressed');
+                    });
+                });
+                
+                // Prevent default touch behaviors on game canvas
+                this.canvas.addEventListener('touchstart', (e) => e.preventDefault());
+                this.canvas.addEventListener('touchmove', (e) => e.preventDefault());
+            }
+            
+            createLevels() {
+                return {
+                    1: {
+                        name: "Medioevo Ellenico",
+                        platforms: [
+                            {x: 0, y: 500, width: 900, height: 100}, // Ground
+                            {x: 200, y: 400, width: 100, height: 20},
+                            {x: 400, y: 350, width: 100, height: 20},
+                            {x: 600, y: 300, width: 100, height: 20},
+                            {x: 750, y: 250, width: 150, height: 20}
+                        ],
+                        quizTrigger: {x: 350, y: 320, width: 40, height: 40},
+                        obstacle: {x: 400, y: 260, width: 60, height: 90},
+                        exit: {x: 800, y: 200, width: 50, height: 50},
+                        questions: [
+                            {
+                                question: "Periodo del Medioevo Ellenico?",
+                                answers: ["XII–VIII sec. a.C.", "XV–X a.C.", "VIII–V sec. a.C."],
+                                correct: 0
+                            },
+                            {
+                                question: "Cosa scompare dopo i Micenei?",
+                                answers: ["Scrittura Lineare B", "Alfabeti fenici", "Filosofia"],
+                                correct: 0
+                            },
+                            {
+                                question: "Chi invade causando migrazioni?",
+                                answers: ["Dori", "Romani", "Egizi"],
+                                correct: 0
+                            }
+                        ]
+                    },
+                    2: {
+                        name: "Poemi Omerici",
+                        platforms: [
+                            {x: 0, y: 500, width: 900, height: 100},
+                            {x: 150, y: 420, width: 80, height: 20},
+                            {x: 300, y: 360, width: 80, height: 20},
+                            {x: 450, y: 300, width: 80, height: 20},
+                            {x: 600, y: 240, width: 80, height: 20},
+                            {x: 750, y: 180, width: 150, height: 20}
+                        ],
+                        quizTrigger: {x: 270, y: 330, width: 40, height: 40},
+                        obstacle: {x: 320, y: 210, width: 60, height: 90},
+                        exit: {x: 800, y: 130, width: 50, height: 50},
+                        questions: [
+                            {
+                                question: "Chi è Omero?",
+                                answers: ["Poeta epico", "Re spartano", "Generale"],
+                                correct: 0
+                            },
+                            {
+                                question: "Quali opere si attribuiscono a Omero?",
+                                answers: ["Iliade e Odissea", "Eneide", "Metamorfosi"],
+                                correct: 0
+                            },
+                            {
+                                question: "Come venivano trasmesse le storie?",
+                                answers: ["Oralmente", "Su tavolette", "Con la stampa"],
+                                correct: 0
+                            }
+                        ]
+                    },
+                    3: {
+                        name: "Ripresa del Commercio",
+                        platforms: [
+                            {x: 0, y: 500, width: 900, height: 100},
+                            {x: 100, y: 440, width: 100, height: 20},
+                            {x: 250, y: 380, width: 100, height: 20},
+                            {x: 400, y: 320, width: 100, height: 20},
+                            {x: 550, y: 260, width: 100, height: 20},
+                            {x: 700, y: 200, width: 100, height: 20},
+                            {x: 800, y: 140, width: 100, height: 20}
+                        ],
+                        quizTrigger: {x: 220, y: 350, width: 40, height: 40},
+                        obstacle: {x: 370, y: 230, width: 60, height: 90},
+                        exit: {x: 850, y: 90, width: 50, height: 50},
+                        questions: [
+                            {
+                                question: "Chi influenza la nuova scrittura?",
+                                answers: ["Fenici", "Persiani", "Romani"],
+                                correct: 0
+                            },
+                            {
+                                question: "Cosa favorisce la crescita demografica?",
+                                answers: ["Migliore agricoltura", "Meno persone", "Guerra continua"],
+                                correct: 0
+                            },
+                            {
+                                question: "Il commercio torna → cosa migliora?",
+                                answers: ["Ricchezza sociale", "Isolamento", "Nomadismo"],
+                                correct: 0
+                            }
+                        ]
+                    },
+                    4: {
+                        name: "Nascita della Polis",
+                        platforms: [
+                            {x: 0, y: 500, width: 900, height: 100},
+                            {x: 120, y: 450, width: 90, height: 20},
+                            {x: 270, y: 400, width: 90, height: 20},
+                            {x: 420, y: 350, width: 90, height: 20},
+                            {x: 570, y: 300, width: 90, height: 20},
+                            {x: 720, y: 250, width: 90, height: 20},
+                            {x: 820, y: 200, width: 80, height: 20}
+                        ],
+                        quizTrigger: {x: 190, y: 370, width: 40, height: 40},
+                        obstacle: {x: 340, y: 260, width: 60, height: 90},
+                        exit: {x: 870, y: 150, width: 50, height: 50},
+                        questions: [
+                            {
+                                question: "Cos'è la polis?",
+                                answers: ["Città–stato", "Tempio", "Regno asiatico"],
+                                correct: 0
+                            },
+                            {
+                                question: "Struttura sociale della polis?",
+                                answers: ["Cittadini, meteci, schiavi", "Tutti uguali", "Solo schiavi"],
+                                correct: 0
+                            },
+                            {
+                                question: "Obiettivo principale della polis?",
+                                answers: ["Organizzare vita politica", "Eliminare guerre", "Vivere in grotte"],
+                                correct: 0
+                            }
+                        ]
+                    },
+                    5: {
+                        name: "Guardiano della Polis - Boss Finale",
+                        platforms: [
+                            {x: 0, y: 500, width: 900, height: 100},
+                            {x: 200, y: 400, width: 500, height: 20},
+                            {x: 400, y: 300, width: 100, height: 20}
+                        ],
+                        quizTrigger: {x: 380, y: 270, width: 40, height: 40},
+                        obstacle: {x: 450, y: 210, width: 60, height: 90},
+                        exit: {x: 425, y: 250, width: 50, height: 50},
+                        questions: [
+                            {
+                                question: "Periodo del Medioevo Ellenico?",
+                                answers: ["XII–VIII sec. a.C.", "XV–X a.C.", "VIII–V sec. a.C."],
+                                correct: 0
+                            },
+                            {
+                                question: "Chi è Omero?",
+                                answers: ["Poeta epico", "Re spartano", "Generale"],
+                                correct: 0
+                            },
+                            {
+                                question: "Cos'è la polis?",
+                                answers: ["Città–stato", "Tempio", "Regno asiatico"],
+                                correct: 0
+                            },
+                            {
+                                question: "Chi invade causando migrazioni?",
+                                answers: ["Dori", "Romani", "Egizi"],
+                                correct: 0
+                            },
+                            {
+                                question: "Cosa favorisce la crescita demografica?",
+                                answers: ["Migliore agricoltura", "Meno persone", "Guerra continua"],
+                                correct: 0
+                            }
+                        ]
+                    }
+                };
+            }
+            
+            loadLevel(levelNum) {
+                this.currentLevel = levelNum;
+                const level = this.levels[levelNum];
+                
+                // Reset player position
+                this.player.x = 50;
+                this.player.y = 400;
+                this.player.vx = 0;
+                this.player.vy = 0;
+                
+                // Load level data
+                this.platforms = level.platforms;
+                this.quizTrigger = level.quizTrigger;
+                this.obstacle = level.obstacle;
+                this.exit = level.exit;
+                this.levelQuestions = level.questions;
+                this.obstaclePassed = false;
+                
+                // Update UI
+                document.getElementById('levelName').textContent = `Livello ${levelNum} - ${level.name}`;
+            }
+            
+            updatePlayer(deltaTime) {
+                if (this.quizActive || this.gameState !== 'playing') return;
+                
+                // Apply controls
+                if (this.keys['ArrowLeft']) {
+                    this.player.vx = -this.player.speed;
+                } else if (this.keys['ArrowRight']) {
+                    this.player.vx = this.player.speed;
+                } else {
+                    this.player.vx *= this.friction;
+                }
+                
+                if (this.keys[' '] && this.player.onGround) {
+                    this.player.vy = -this.player.jumpPower;
+                    this.player.onGround = false;
+                }
+                
+                // Apply gravity
+                this.player.vy += this.gravity;
+                
+                // Update position
+                this.player.x += this.player.vx;
+                this.player.y += this.player.vy;
+                
+                // Check platform collisions
+                this.player.onGround = false;
+                for (const platform of this.platforms) {
+                    if (this.checkCollision(this.player, platform)) {
+                        // Landing on top of platform
+                        if (this.player.vy > 0 && this.player.y < platform.y) {
+                            this.player.y = platform.y - this.player.height;
+                            this.player.vy = 0;
+                            this.player.onGround = true;
+                        }
+                    }
+                }
+                
+                // Keep player in bounds
+                if (this.player.x < 0) this.player.x = 0;
+                if (this.player.x > this.canvas.width - this.player.width) {
+                    this.player.x = this.canvas.width - this.player.width;
+                }
+                
+                // Check if player fell off the map
+                if (this.player.y > this.canvas.height) {
+                    this.loseLife();
+                }
+                
+                // Check quiz trigger collision
+                if (!this.obstaclePassed && this.checkCollision(this.player, this.quizTrigger)) {
+                    this.showQuiz();
+                }
+                
+                // Check obstacle collision (if not passed)
+                if (!this.obstaclePassed && this.checkCollision(this.player, this.obstacle)) {
+                    // Bounce player back
+                    this.player.x = 50;
+                    this.player.y = 400;
+                    this.player.vx = 0;
+                    this.player.vy = 0;
+                }
+                
+                // Check exit collision
+                if (this.obstaclePassed && this.checkCollision(this.player, this.exit)) {
+                    this.nextLevel();
+                }
+            }
+            
+            checkCollision(rect1, rect2) {
+                return rect1.x < rect2.x + rect2.width &&
+                       rect1.x + rect1.width > rect2.x &&
+                       rect1.y < rect2.y + rect2.height &&
+                       rect1.y + rect1.height > rect2.y;
+            }
+            
+            showQuiz() {
+                this.quizActive = true;
+                this.gameState = 'quiz';
+                this.timerPaused = true; // Pause timer during quiz
+                
+                // Select random question from level questions
+                const questionIndex = Math.floor(Math.random() * this.levelQuestions.length);
+                this.currentQuestion = this.levelQuestions[questionIndex];
+                
+                // Show quiz modal
+                const modal = document.getElementById('quizModal');
+                const questionEl = document.getElementById('question');
+                const answersEl = document.getElementById('answers');
+                
+                questionEl.textContent = this.currentQuestion.question;
+                answersEl.innerHTML = '';
+                
+                this.currentQuestion.answers.forEach((answer, index) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'answer-btn';
+                    btn.textContent = answer;
+                    btn.onclick = () => this.answerQuestion(index);
+                    answersEl.appendChild(btn);
+                });
+                
+                modal.style.display = 'block';
+            }
+            
+            answerQuestion(answerIndex) {
+                const modal = document.getElementById('quizModal');
+                modal.style.display = 'none';
+                this.quizActive = false;
+                this.gameState = 'playing';
+                this.timerPaused = false; // Resume timer after quiz
+                
+                if (answerIndex === this.currentQuestion.correct) {
+                    // Correct answer
+                    this.playCorrectSound(); // Play success sound
+                    this.score += 10;
+                    this.obstaclePassed = true;
+                    this.updateUI();
+                } else {
+                    // Wrong answer
+                    this.playWrongSound(); // Play error sound
+                    this.loseLife();
+                }
+            }
+            
+            loseLife() {
+                this.lives--;
+                this.updateUI();
+                
+                if (this.lives <= 0) {
+                    this.gameOver();
+                } else {
+                    // Reset player position
+                    this.player.x = 50;
+                    this.player.y = 400;
+                    this.player.vx = 0;
+                    this.player.vy = 0;
+                }
+            }
+            
+            nextLevel() {
+                if (this.currentLevel < 5) {
+                    this.playLevelUpSound(); // Play level up sound
+                    this.loadLevel(this.currentLevel + 1);
+                } else {
+                    this.win();
+                }
+            }
+            
+            gameOver() {
+                this.gameState = 'gameover';
+                this.playGameOverMelody(); // Play sad melody
+                document.getElementById('finalScore').textContent = this.score;
+                document.getElementById('gameOverScreen').style.display = 'flex';
+            }
+            
+            win() {
+                this.gameState = 'win';
+                this.playVictorySound(); // Play victory sound
+                
+                // Check for boss eligibility
+                const totalSeconds = Math.floor(this.elapsedTime / 1000);
+                const maxPossibleScore = 50; // 5 levels * 10 points each
+                const allCorrect = this.score === maxPossibleScore;
+                const fastEnough = totalSeconds <= 90; // 1:30
+                
+                if (allCorrect && fastEnough) {
+                    this.showBossUnlock();
+                } else {
+                    document.getElementById('finalWinScore').textContent = this.score;
+                    document.getElementById('winScreen').style.display = 'flex';
+                }
+            }
+            
+            showBossUnlock() {
+                const totalSeconds = Math.floor(this.elapsedTime / 1000);
+                const minutes = Math.floor(totalSeconds / 60);
+                const seconds = totalSeconds % 60;
+                const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                document.getElementById('finalTime').textContent = timeString;
+                document.getElementById('finalBossScore').textContent = this.score;
+                document.getElementById('bossUnlockScreen').style.display = 'flex';
+            }
+            
+            startBossFight() {
+                this.gameState = 'boss';
+                this.bossHealth = 100;
+                this.playerHealth = 50;
+                this.bossRound = 0;
+                this.bossAttackCooldown = false;
+                this.bossAttacking = false;
+                this.playerCanAttack = false;
+                
+                // Create challenging boss questions (mix of all levels with harder variants)
+                this.bossQuestions = [
+                    {
+                        question: "Perché il periodo 1100–800 a.C. è chiamato Medioevo ellenico?",
+                        answers: [
+                            "Perché ci fu un calo della scrittura e delle strutture politiche complesse.",
+                            "Perché la Grecia fu conquistata dai Romani.",
+                            "Perché fu il periodo con la massima espansione commerciale come prima."
+                        ],
+                        correct: 0
+                    },
+                    {
+                        question: "Che cosa scomparve dopo il crollo dei palazzi micenei?",
+                        answers: [
+                            "La scrittura Lineare B.",
+                            "L'alfabeto fenicio.",
+                            "L'uso del bronzo."
+                        ],
+                        correct: 0
+                    },
+                    {
+                        question: "Com'era l'economia durante il Medioevo ellenico?",
+                        answers: [
+                            "Locale e basata su agricoltura e pastorizia.",
+                            "Fortemente industrializzata.",
+                            "Dominata da grandi reti commerciali internazionali come prima."
+                        ],
+                        correct: 0
+                    },
+                    {
+                        question: "Quale innovazione contribuì alla fine dell'età oscura?",
+                        answers: [
+                            "L'adozione dell'alfabeto fenicio.",
+                            "L'invenzione della stampa.",
+                            "La scoperta dell'America."
+                        ],
+                        correct: 0
+                    },
+                    {
+                        question: "Che cosa accadde ai villaggi greci in questo periodo?",
+                        answers: [
+                            "Divennero piccoli insediamenti più semplici rispetto alle città micenee.",
+                            "Si trasformarono in enormi metropoli.",
+                            "Diventarono basi militari persiane."
+                        ],
+                        correct: 0
+                    },
+                    {
+                        question: "Perché il commercio diminuì nel Medioevo ellenico?",
+                        answers: [
+                            "Per la crisi politica e il crollo delle vie di scambio micenee.",
+                            "Per l'arrivo dei Mongoli.",
+                            "Per l'eccesso di oro sul mercato."
+                        ],
+                        correct: 0
+                    }
+                ];
+                
+                document.getElementById('bossUnlockScreen').style.display = 'none';
+                document.getElementById('bossFightScreen').style.display = 'flex';
+                this.updateBossUI();
+                this.playBossStartSound();
+                this.startBossBattleLoop();
+            }
+            
+            startBossBattleLoop() {
+                // Boss attacks every 3-5 seconds
+                const bossAttackInterval = setInterval(() => {
+                    if (this.gameState !== 'boss' || this.bossHealth <= 0 || this.playerHealth <= 0) {
+                        clearInterval(bossAttackInterval);
+                        return;
+                    }
+                    
+                    if (!this.bossAttacking && !this.playerCanAttack) {
+                        this.initiateBossAttack();
+                    }
+                }, 3000 + Math.random() * 2000); // 3-5 seconds random
+            }
+            
+            initiateBossAttack() {
+                this.bossAttacking = true;
+                this.playerCanAttack = false;
+                document.getElementById('bossAttackBtn').disabled = true;
+                document.getElementById('bossStatus').textContent = '⚔️ Il Guardiano ti attacca! Preparati...';
+                
+                // Visual attack animation
+                setTimeout(() => {
+                    this.showBossQuestion();
+                }, 1000);
+            }
+            
+            showBossQuestion() {
+                // Show boss question
+                const questionIndex = Math.floor(Math.random() * this.bossQuestions.length);
+                this.currentBossQuestion = this.bossQuestions[questionIndex];
+                
+                document.getElementById('bossQuestion').textContent = this.currentBossQuestion.question;
+                const answersContainer = document.getElementById('bossAnswers');
+                answersContainer.innerHTML = '';
+                
+                this.currentBossQuestion.answers.forEach((answer, index) => {
+                    const btn = document.createElement('button');
+                    btn.textContent = answer;
+                    btn.onclick = () => this.handleBossDefense(index);
+                    answersContainer.appendChild(btn);
+                });
+                
+                document.getElementById('bossQuestionContainer').style.display = 'block';
+                document.getElementById('bossStatus').textContent = '🛡️ Difenditi! Rispondi correttamente o subirai danni!';
+            }
+            
+            handleBossDefense(answerIndex) {
+                document.getElementById('bossQuestionContainer').style.display = 'none';
+                
+                if (answerIndex === this.currentBossQuestion.correct) {
+                    // Successful defense - player can now attack
+                    this.playCorrectSound();
+                    document.getElementById('bossStatus').textContent = '🛡️ Difesa perfetta! Ora puoi contrattaccare!';
+                    this.playerCanAttack = true;
+                    document.getElementById('bossAttackBtn').disabled = false;
+                    document.getElementById('bossAttackBtn').textContent = '⚔️ CONTRATTACCA!';
+                } else {
+                    // Failed defense - take damage
+                    const damage = 10;
+                    this.playerHealth = Math.max(0, this.playerHealth - damage);
+                    this.playWrongSound();
+                    document.getElementById('bossStatus').textContent = `💀 Colpo subito! Perdi ${damage} HP!`;
+                    
+                    this.updateBossUI();
+                    
+                    if (this.playerHealth <= 0) {
+                        this.bossDefeat();
+                        return;
+                    }
+                    
+                    // Boss attacks again after failed defense
+                    setTimeout(() => {
+                        this.initiateBossAttack();
+                    }, 2000);
+                }
+                
+                this.bossAttacking = false;
+            }
+            
+            bossAttack() {
+                if (!this.playerCanAttack || this.bossHealth <= 0 || this.playerHealth <= 0) return;
+                
+                this.playerCanAttack = false;
+                document.getElementById('bossAttackBtn').disabled = true;
+                document.getElementById('bossAttackBtn').textContent = 'Attacca!';
+                
+                // Player attacks boss
+                const damage = 15;
+                this.bossHealth = Math.max(0, this.bossHealth - damage);
+                this.playCorrectSound();
+                document.getElementById('bossStatus').textContent = `⚔️ Colpo critico! Infliggi ${damage} danni al Guardiano!`;
+                
+                this.updateBossUI();
+                
+                if (this.bossHealth <= 0) {
+                    this.bossVictory();
+                } else {
+                    // Boss prepares next attack
+                    setTimeout(() => {
+                        document.getElementById('bossStatus').textContent = '🛡️ Il Guardiano si prepara per il prossimo attacco...';
+                        setTimeout(() => {
+                            this.initiateBossAttack();
+                        }, 2000);
+                    }, 1500);
+                }
+            }
+            
+            bossAttack() {
+                if (!this.playerCanAttack || this.bossHealth <= 0 || this.playerHealth <= 0) return;
+                
+                this.playerCanAttack = false;
+                document.getElementById('bossAttackBtn').disabled = true;
+                document.getElementById('bossAttackBtn').textContent = 'Attacca!';
+                
+                // Player attacks boss
+                const damage = 15;
+                this.bossHealth = Math.max(0, this.bossHealth - damage);
+                this.playCorrectSound();
+                document.getElementById('bossStatus').textContent = `⚔️ Colpo critico! Infliggi ${damage} danni al Guardiano!`;
+                
+                this.updateBossUI();
+                
+                if (this.bossHealth <= 0) {
+                    this.bossVictory();
+                } else {
+                    // Boss prepares next attack
+                    setTimeout(() => {
+                        document.getElementById('bossStatus').textContent = '🛡️ Il Guardiano si prepara per il prossimo attacco...';
+                        setTimeout(() => {
+                            this.initiateBossAttack();
+                        }, 2000);
+                    }, 1500);
+                }
+            }
+            
+            updateBossUI() {
+                // Update boss health
+                document.getElementById('bossHealthText').textContent = this.bossHealth;
+                document.getElementById('bossHealthFill').style.width = `${this.bossHealth}%`;
+                
+                // Update player health
+                document.getElementById('playerHealthText').textContent = this.playerHealth;
+                document.getElementById('playerHealthFill').style.width = `${this.playerHealth}%`;
+            }
+            
+            bossVictory() {
+                this.gameState = 'bossWin';
+                document.getElementById('bossStatus').textContent = 'VITTORIA! Hai sconfitto il Guardiano della Polis!';
+                document.getElementById('bossAttackBtn').style.display = 'none';
+                
+                setTimeout(() => {
+                    document.getElementById('bossFightScreen').style.display = 'none';
+                    document.getElementById('bossWinScreen').style.display = 'flex';
+                    this.playVictorySound();
+                }, 2000);
+            }
+            
+            bossDefeat() {
+                this.gameState = 'gameover';
+                document.getElementById('bossStatus').textContent = 'SCONFITTA! Il Guardiano ti ha sopraffatto...';
+                document.getElementById('bossAttackBtn').style.display = 'none';
+                
+                setTimeout(() => {
+                    document.getElementById('bossFightScreen').style.display = 'none';
+                    document.getElementById('finalScore').textContent = this.score;
+                    document.getElementById('gameOverScreen').style.display = 'flex';
+                    this.playGameOverMelody();
+                }, 2000);
+            }
+            
+            playBossStartSound() {
+                // Create an intimidating boss start sound
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Deep, ominous drone
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.type = 'sawtooth';
+                oscillator.frequency.setValueAtTime(80, audioContext.currentTime); // Very low frequency
+                oscillator.frequency.exponentialRampToValueAtTime(120, audioContext.currentTime + 1); // Rise slightly
+                
+                gainNode.gain.setValueAtTime(0.6, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 1.5);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 1.5);
+            }
+            
+            triggerEmote() {
+                if (!this.emoteActive && (this.gameState === 'playing' || this.gameState === 'boss')) {
+                    this.emoteActive = true;
+                    this.emoteTimer = this.emoteDuration;
+                    this.emoteAnimation = 0;
+                    
+                    // Play emote sound effect (using Web Audio API)
+                    this.playEmoteSound();
+                }
+            }
+            
+            restart() {
+                this.score = 0;
+                this.lives = 3;
+                this.gameState = 'playing';
+                this.quizActive = false;
+                this.obstaclePassed = false;
+                this.startTime = Date.now(); // Reset timer
+                this.elapsedTime = 0;
+                this.timerPaused = false;
+                
+                // Reset boss state
+                this.bossHealth = 100;
+                this.playerHealth = 50;
+                this.bossRound = 0;
+                this.bossAttackCooldown = false;
+                this.bossAttacking = false;
+                this.playerCanAttack = false;
+                
+                // Hide all screens
+                document.getElementById('gameOverScreen').style.display = 'none';
+                document.getElementById('winScreen').style.display = 'none';
+                document.getElementById('bossUnlockScreen').style.display = 'none';
+                document.getElementById('bossFightScreen').style.display = 'none';
+                document.getElementById('bossWinScreen').style.display = 'none';
+                document.getElementById('quizModal').style.display = 'none';
+                
+                this.updateUI();
+                this.loadLevel(1);
+            }
+            
+            playEmoteSound() {
+                // Create a beautiful, louder, and longer musical melody using Web Audio API
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Create a more complex musical sequence (inspired by Greek music)
+                const melody = [
+                    {note: 261.63, duration: 200, volume: 0.4}, // C4
+                    {note: 329.63, duration: 200, volume: 0.4}, // E4
+                    {note: 392.00, duration: 300, volume: 0.5}, // G4
+                    {note: 523.25, duration: 300, volume: 0.5}, // C5
+                    {note: 392.00, duration: 200, volume: 0.4}, // G4
+                    {note: 329.63, duration: 200, volume: 0.4}, // E4
+                    {note: 261.63, duration: 400, volume: 0.6}, // C4 (emphasis)
+                    {note: 349.23, duration: 200, volume: 0.4}, // F4
+                    {note: 440.00, duration: 200, volume: 0.4}, // A4
+                    {note: 523.25, duration: 400, volume: 0.5}, // C5
+                    {note: 440.00, duration: 200, volume: 0.4}, // A4
+                    {note: 349.23, duration: 200, volume: 0.4}, // F4
+                    {note: 261.63, duration: 600, volume: 0.7}, // C4 (final emphasis)
+                ];
+                
+                let noteIndex = 0;
+                let startTime = audioContext.currentTime;
+                
+                const playNote = () => {
+                    if (noteIndex < melody.length) {
+                        const noteData = melody[noteIndex];
+                        const oscillator = audioContext.createOscillator();
+                        const gainNode = audioContext.createGain();
+                        
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioContext.destination);
+                        
+                        // Create richer sound with harmonics
+                        oscillator.type = 'triangle';
+                        oscillator.frequency.setValueAtTime(noteData.note, startTime);
+                        
+                        // Add envelope for more expressive sound
+                        gainNode.gain.setValueAtTime(0, startTime);
+                        gainNode.gain.linearRampToValueAtTime(noteData.volume, startTime + 0.05);
+                        gainNode.gain.exponentialRampToValueAtTime(noteData.volume * 0.3, startTime + noteData.duration/1000 * 0.7);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + noteData.duration/1000);
+                        
+                        oscillator.start(startTime);
+                        oscillator.stop(startTime + noteData.duration/1000);
+                        
+                        // Add a subtle harmony for some notes
+                        if (noteIndex % 3 === 0) {
+                            const harmonyOsc = audioContext.createOscillator();
+                            const harmonyGain = audioContext.createGain();
+                            
+                            harmonyOsc.connect(harmonyGain);
+                            harmonyGain.connect(audioContext.destination);
+                            
+                            harmonyOsc.type = 'sine';
+                            harmonyOsc.frequency.setValueAtTime(noteData.note * 1.5, startTime); // Perfect fifth
+                            
+                            harmonyGain.gain.setValueAtTime(0, startTime);
+                            harmonyGain.gain.linearRampToValueAtTime(noteData.volume * 0.2, startTime + 0.05);
+                            harmonyGain.gain.exponentialRampToValueAtTime(0.01, startTime + noteData.duration/1000);
+                            
+                            harmonyOsc.start(startTime);
+                            harmonyOsc.stop(startTime + noteData.duration/1000);
+                        }
+                        
+                        startTime += noteData.duration / 1000;
+                        noteIndex++;
+                        setTimeout(playNote, melody[noteIndex - 1].duration);
+                    }
+                };
+                
+                playNote();
+            }
+            
+            playGameOverMelody() {
+                // Create a sad, melancholic game over melody using Web Audio API
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Create a descending, mournful melody (minor key feel)
+                const sadMelody = [
+                    {note: 392.00, duration: 400, volume: 0.3}, // G4
+                    {note: 349.23, duration: 400, volume: 0.3}, // F4
+                    {note: 329.63, duration: 400, volume: 0.3}, // E4
+                    {note: 293.66, duration: 400, volume: 0.3}, // D4
+                    {note: 261.63, duration: 600, volume: 0.4}, // C4
+                    {note: 246.94, duration: 600, volume: 0.4}, // B3
+                    {note: 220.00, duration: 600, volume: 0.4}, // A3
+                    {note: 196.00, duration: 800, volume: 0.5}, // G3 (final sad note)
+                ];
+                
+                let noteIndex = 0;
+                let startTime = audioContext.currentTime;
+                
+                const playSadNote = () => {
+                    if (noteIndex < sadMelody.length) {
+                        const noteData = sadMelody[noteIndex];
+                        const oscillator = audioContext.createOscillator();
+                        const gainNode = audioContext.createGain();
+                        
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioContext.destination);
+                        
+                        // Use sine wave for softer, sadder sound
+                        oscillator.type = 'sine';
+                        oscillator.frequency.setValueAtTime(noteData.note, startTime);
+                        
+                        // Slow attack and release for mournful feel
+                        gainNode.gain.setValueAtTime(0, startTime);
+                        gainNode.gain.linearRampToValueAtTime(noteData.volume, startTime + 0.1);
+                        gainNode.gain.exponentialRampToValueAtTime(noteData.volume * 0.7, startTime + noteData.duration/1000 * 0.8);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + noteData.duration/1000);
+                        
+                        oscillator.start(startTime);
+                        oscillator.stop(startTime + noteData.duration/1000);
+                        
+                        // Add a subtle low harmony for depth
+                        if (noteIndex % 2 === 0) {
+                            const bassOsc = audioContext.createOscillator();
+                            const bassGain = audioContext.createGain();
+                            
+                            bassOsc.connect(bassGain);
+                            bassGain.connect(audioContext.destination);
+                            
+                            bassOsc.type = 'triangle';
+                            bassOsc.frequency.setValueAtTime(noteData.note * 0.5, startTime); // Octave lower
+                            
+                            bassGain.gain.setValueAtTime(0, startTime);
+                            bassGain.gain.linearRampToValueAtTime(noteData.volume * 0.15, startTime + 0.1);
+                            bassGain.gain.exponentialRampToValueAtTime(0.01, startTime + noteData.duration/1000);
+                            
+                            bassOsc.start(startTime);
+                            bassOsc.stop(startTime + noteData.duration/1000);
+                        }
+                        
+                        startTime += noteData.duration / 1000;
+                        noteIndex++;
+                        setTimeout(playSadNote, sadMelody[noteIndex - 1].duration);
+                    }
+                };
+                
+                playSadNote();
+            }
+            
+            playCorrectSound() {
+                // Create a bright, positive sound for correct answers
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Ascending major third pattern for success
+                const successNotes = [
+                    {note: 523.25, duration: 150, volume: 0.5}, // C5
+                    {note: 659.25, duration: 150, volume: 0.5}, // E5
+                    {note: 783.99, duration: 300, volume: 0.6}, // G5
+                ];
+                
+                let noteIndex = 0;
+                let startTime = audioContext.currentTime;
+                
+                const playSuccessNote = () => {
+                    if (noteIndex < successNotes.length) {
+                        const noteData = successNotes[noteIndex];
+                        const oscillator = audioContext.createOscillator();
+                        const gainNode = audioContext.createGain();
+                        
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioContext.destination);
+                        
+                        // Bright, cheerful sound
+                        oscillator.type = 'square';
+                        oscillator.frequency.setValueAtTime(noteData.note, startTime);
+                        
+                        // Quick attack for punchy feel
+                        gainNode.gain.setValueAtTime(noteData.volume, startTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + noteData.duration/1000);
+                        
+                        oscillator.start(startTime);
+                        oscillator.stop(startTime + noteData.duration/1000);
+                        
+                        startTime += noteData.duration / 1000;
+                        noteIndex++;
+                        setTimeout(playSuccessNote, successNotes[noteIndex - 1].duration);
+                    }
+                };
+                
+                playSuccessNote();
+            }
+            
+            playWrongSound() {
+                // Create a harsh, error sound for wrong answers
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Descending minor second for error feeling
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                // Sawtooth wave for harsh sound
+                oscillator.type = 'sawtooth';
+                oscillator.frequency.setValueAtTime(200, audioContext.currentTime); // Low frequency
+                oscillator.frequency.exponentialRampToValueAtTime(100, audioContext.currentTime + 0.2); // Slide down
+                
+                // Quick burst of sound
+                gainNode.gain.setValueAtTime(0.4, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.2);
+            }
+            
+            playLevelUpSound() {
+                // Create an uplifting sound for level completion
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Triumphant ascending pattern
+                const levelUpNotes = [
+                    {note: 261.63, duration: 100, volume: 0.3}, // C4
+                    {note: 329.63, duration: 100, volume: 0.3}, // E4
+                    {note: 392.00, duration: 100, volume: 0.3}, // G4
+                    {note: 523.25, duration: 100, volume: 0.4}, // C5
+                    {note: 659.25, duration: 100, volume: 0.4}, // E5
+                    {note: 783.99, duration: 200, volume: 0.5}, // G5 (final emphasis)
+                ];
+                
+                let noteIndex = 0;
+                let startTime = audioContext.currentTime;
+                
+                const playLevelUpNote = () => {
+                    if (noteIndex < levelUpNotes.length) {
+                        const noteData = levelUpNotes[noteIndex];
+                        const oscillator = audioContext.createOscillator();
+                        const gainNode = audioContext.createGain();
+                        
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioContext.destination);
+                        
+                        // Bright, triumphant sound
+                        oscillator.type = 'triangle';
+                        oscillator.frequency.setValueAtTime(noteData.note, startTime);
+                        
+                        // Clear, punchy sound
+                        gainNode.gain.setValueAtTime(noteData.volume, startTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + noteData.duration/1000);
+                        
+                        oscillator.start(startTime);
+                        oscillator.stop(startTime + noteData.duration/1000);
+                        
+                        startTime += noteData.duration / 1000;
+                        noteIndex++;
+                        setTimeout(playLevelUpNote, levelUpNotes[noteIndex - 1].duration);
+                    }
+                };
+                
+                playLevelUpNote();
+            }
+            
+            playVictorySound() {
+                // Create a grand, celebratory victory fanfare
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Epic victory melody
+                const victoryMelody = [
+                    {note: 392.00, duration: 200, volume: 0.4}, // G4
+                    {note: 523.25, duration: 200, volume: 0.5}, // C5
+                    {note: 659.25, duration: 200, volume: 0.5}, // E5
+                    {note: 783.99, duration: 400, volume: 0.6}, // G5
+                    {note: 659.25, duration: 200, volume: 0.5}, // E5
+                    {note: 523.25, duration: 200, volume: 0.5}, // C5
+                    {note: 392.00, duration: 300, volume: 0.4}, // G4
+                    {note: 523.25, duration: 300, volume: 0.5}, // C5
+                    {note: 783.99, duration: 600, volume: 0.7}, // G5 (grand finale)
+                ];
+                
+                let noteIndex = 0;
+                let startTime = audioContext.currentTime;
+                
+                const playVictoryNote = () => {
+                    if (noteIndex < victoryMelody.length) {
+                        const noteData = victoryMelody[noteIndex];
+                        const oscillator = audioContext.createOscillator();
+                        const gainNode = audioContext.createGain();
+                        
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioContext.destination);
+                        
+                        // Rich, full sound for victory
+                        oscillator.type = 'triangle';
+                        oscillator.frequency.setValueAtTime(noteData.note, startTime);
+                        
+                        // Full envelope for dramatic effect
+                        gainNode.gain.setValueAtTime(0, startTime);
+                        gainNode.gain.linearRampToValueAtTime(noteData.volume, startTime + 0.05);
+                        gainNode.gain.exponentialRampToValueAtTime(noteData.volume * 0.8, startTime + noteData.duration/1000 * 0.8);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + noteData.duration/1000);
+                        
+                        oscillator.start(startTime);
+                        oscillator.stop(startTime + noteData.duration/1000);
+                        
+                        // Add harmony for epic feel
+                        if (noteIndex % 2 === 0) {
+                            const harmonyOsc = audioContext.createOscillator();
+                            const harmonyGain = audioContext.createGain();
+                            
+                            harmonyOsc.connect(harmonyGain);
+                            harmonyGain.connect(audioContext.destination);
+                            
+                            harmonyOsc.type = 'sine';
+                            harmonyOsc.frequency.setValueAtTime(noteData.note * 1.25, startTime); // Major third above
+                            
+                            harmonyGain.gain.setValueAtTime(0, startTime);
+                            harmonyGain.gain.linearRampToValueAtTime(noteData.volume * 0.3, startTime + 0.05);
+                            harmonyGain.gain.exponentialRampToValueAtTime(0.01, startTime + noteData.duration/1000);
+                            
+                            harmonyOsc.start(startTime);
+                            harmonyOsc.stop(startTime + noteData.duration/1000);
+                        }
+                        
+                        startTime += noteData.duration / 1000;
+                        noteIndex++;
+                        setTimeout(playVictoryNote, victoryMelody[noteIndex - 1].duration);
+                    }
+                };
+                
+                playVictoryNote();
+            }
+            
+            updateEmote(deltaTime) {
+                if (this.emoteActive) {
+                    this.emoteTimer -= deltaTime;
+                    this.emoteAnimation += deltaTime * 0.01; // Animation speed
+                    
+                    if (this.emoteTimer <= 0) {
+                        this.emoteActive = false;
+                        this.emoteAnimation = 0;
+                    }
+                }
+            }
+            
+            render() {
+                // Clear canvas
+                this.ctx.fillStyle = '#1a0f08';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // Draw platforms
+                this.ctx.fillStyle = '#4a3020';
+                for (const platform of this.platforms) {
+                    this.ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
+                    // Add some texture
+                    this.ctx.strokeStyle = '#3a2010';
+                    this.ctx.lineWidth = 2;
+                    this.ctx.strokeRect(platform.x, platform.y, platform.width, platform.height);
+                }
+                
+                // Draw quiz trigger
+                if (!this.obstaclePassed) {
+                    this.ctx.fillStyle = '#ffd700';
+                    this.ctx.beginPath();
+                    this.ctx.arc(
+                        this.quizTrigger.x + this.quizTrigger.width/2,
+                        this.quizTrigger.y + this.quizTrigger.height/2,
+                        15, 0, Math.PI * 2
+                    );
+                    this.ctx.fill();
+                    
+                    // Draw question mark
+                    this.ctx.fillStyle = '#1a0f08';
+                    this.ctx.font = 'bold 20px Arial';
+                    this.ctx.textAlign = 'center';
+                    this.ctx.fillText('?', 
+                        this.quizTrigger.x + this.quizTrigger.width/2,
+                        this.quizTrigger.y + this.quizTrigger.height/2 + 7
+                    );
+                }
+                
+                // Draw obstacle
+                if (!this.obstaclePassed) {
+                    this.ctx.fillStyle = '#8b4513';
+                    this.ctx.fillRect(this.obstacle.x, this.obstacle.y, this.obstacle.width, this.obstacle.height);
+                    
+                    // Draw obstacle symbol
+                    this.ctx.fillStyle = '#ffd700';
+                    this.ctx.font = 'bold 24px Arial';
+                    this.ctx.textAlign = 'center';
+                    this.ctx.fillText('🚪', 
+                        this.obstacle.x + this.obstacle.width/2,
+                        this.obstacle.y + this.obstacle.height/2 + 8
+                    );
+                }
+                
+                // Draw exit
+                if (this.obstaclePassed) {
+                    this.ctx.fillStyle = '#00ff00';
+                    this.ctx.fillRect(this.exit.x, this.exit.y, this.exit.width, this.exit.height);
+                    
+                    // Draw exit symbol
+                    this.ctx.fillStyle = '#1a0f08';
+                    this.ctx.font = 'bold 20px Arial';
+                    this.ctx.textAlign = 'center';
+                    this.ctx.fillText('⭐', 
+                        this.exit.x + this.exit.width/2,
+                        this.exit.y + this.exit.height/2 + 7
+                    );
+                }
+                
+                // Draw player
+                this.ctx.fillStyle = this.player.color;
+                this.ctx.fillRect(this.player.x, this.player.y, this.player.width, this.player.height);
+                
+                // Draw player face
+                this.ctx.fillStyle = '#1a0f08';
+                this.ctx.fillRect(this.player.x + 8, this.player.y + 10, 4, 4);
+                this.ctx.fillRect(this.player.x + 18, this.player.y + 10, 4, 4);
+                this.ctx.fillRect(this.player.x + 10, this.player.y + 20, 10, 2);
+                
+                // Draw emote if active
+                if (this.emoteActive) {
+                    const emoteY = this.player.y - 30 - Math.sin(this.emoteAnimation) * 5;
+                    const emoteX = this.player.x + this.player.width / 2;
+                    
+                    // Draw music notes
+                    this.ctx.fillStyle = '#ffd700';
+                    this.ctx.font = 'bold 20px Arial';
+                    this.ctx.textAlign = 'center';
+                    
+                    // Animated music notes
+                    const note1 = '♪';
+                    const note2 = '♫';
+                    const note3 = '♪';
+                    
+                    this.ctx.fillText(note1, emoteX - 15, emoteY + Math.sin(this.emoteAnimation * 2) * 3);
+                    this.ctx.fillText(note2, emoteX, emoteY + Math.sin(this.emoteAnimation * 2 + 1) * 3);
+                    this.ctx.fillText(note3, emoteX + 15, emoteY + Math.sin(this.emoteAnimation * 2 + 2) * 3);
+                    
+                    // Draw happy face
+                    this.ctx.fillStyle = '#ff69b4';
+                    this.ctx.fillRect(this.player.x + 6, this.player.y + 8, 4, 4);
+                    this.ctx.fillRect(this.player.x + 20, this.player.y + 8, 4, 4);
+                    this.ctx.beginPath();
+                    this.ctx.arc(this.player.x + 15, this.player.y + 18, 8, 0, Math.PI);
+                    this.ctx.stroke();
+                }
+            }
+            
+            updateUI() {
+                document.getElementById('scoreValue').textContent = this.score;
+                
+                const livesEl = document.getElementById('livesValue');
+                livesEl.innerHTML = '';
+                for (let i = 0; i < this.lives; i++) {
+                    livesEl.innerHTML += '<span class="heart">❤️</span>';
+                }
+                
+                // Update timer
+                if (!this.timerPaused) {
+                    this.elapsedTime = Date.now() - this.startTime;
+                }
+                const totalSeconds = Math.floor(this.elapsedTime / 1000);
+                const minutes = Math.floor(totalSeconds / 60);
+                const seconds = totalSeconds % 60;
+                const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                document.getElementById('timerValue').textContent = timeString;
+            }
+            
+            gameLoop(currentTime) {
+                const deltaTime = currentTime - this.lastTime;
+                this.lastTime = currentTime;
+                
+                this.updatePlayer(deltaTime);
+                this.updateEmote(deltaTime);
+                this.updateUI(); // Update timer every frame
+                this.render();
+                
+                requestAnimationFrame((time) => this.gameLoop(time));
+            }
+        }
+        
+        // Start the game when page loads
+        window.onload = () => {
+            const game = new GreekHistoryGame();
+            window.game = game; // Make game accessible globally for restart function
+        };
+    </script>
+</body>
+</html>
